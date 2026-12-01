@@ -76,6 +76,7 @@ h2{font-size:1.05rem;margin:0 0 10px}
 
 <div id="result" class="card hidden"></div>
 
+<div id="ringc"></div>
 <div id="front"></div>
 <div class="card">
 <h2 id="lt">Today’s log</h2>
@@ -199,7 +200,7 @@ function renderLog(){
  $("totals").innerHTML+=(PROT?'<div style="font-size:.9rem">Protein <b>'+Math.round(T.p)+'</b> / '+PROT+' g</div><div class="prog"><i style="width:'+Math.min(100,T.p/PROT*100)+'%;background:var(--p)"></i></div>':'')+'<div class="g4">'+Object.keys(mt).map(function(k){return '<div class="tile"><b>'+Math.round(mt[k])+'</b><span>'+k+'<br>'+Math.round(mp[k])+'g protein</span></div>'}).join("")+'</div>';
  $("log").innerHTML=log.length?log.map(function(e,i){return '<div class="log" data-e="'+i+'" style="cursor:pointer"><span>'+esc(e.name)+' <small style="color:var(--mute)">· '+esc(e.m||"Snack")+(e.t?' \u00b7 '+esc(e.t):'')+(e.p?' \u00b7 '+Math.round(e.p)+'g protein':'')+'</small></span><span>'+Math.round(e.kcal)+' kcal <button data-em="'+i+'" aria-label="Edit">\u270f\ufe0f</button><button data-i="'+i+'" aria-label="Remove">✕</button></span></div>'}).join(""):'<p class="sub">Nothing logged yet.</p>';
  $("clear").classList.toggle("hidden",!log.length);
- front();strip();$("lt").textContent=SEL===today?"Today\u2019s log":dlabel(SEL,{weekday:"short",day:"numeric",month:"short"})+" log";var n=streak();$("stk").textContent=n?"🔥 "+n+(n>1?" days":" day"):"🔥 Start a streak";
+ ring();front();strip();$("lt").textContent=SEL===today?"Today\u2019s log":dlabel(SEL,{weekday:"short",day:"numeric",month:"short"})+" log";var n=streak();$("stk").textContent=n?"🔥 "+n+(n>1?" days":" day"):"🔥 Start a streak";
  Array.prototype.forEach.call($("log").querySelectorAll("button[data-em]"),function(b){b.onclick=function(ev){ev.stopPropagation();editMeal(+b.dataset.em)}});
  Array.prototype.forEach.call($("log").querySelectorAll(".log[data-e]"),function(r){r.onclick=function(){editMeal(+r.dataset.e)}});
  Array.prototype.forEach.call($("log").querySelectorAll("button[data-i]"),function(b){b.onclick=function(ev){ev.stopPropagation();log.splice(+b.dataset.i,1);save();renderLog()}});
@@ -341,6 +342,12 @@ function wdesc(s){var p=[];if(s.m)p.push(num(s.m)+" min");if(s.sets&&s.reps)p.pu
 function wbtns(root){
  Array.prototype.forEach.call(root.querySelectorAll("button[data-ed]"),function(b){b.onclick=function(ev){ev.stopPropagation();editWo(+b.dataset.ed)}});
  Array.prototype.forEach.call(root.querySelectorAll("button[data-rm]"),function(b){b.onclick=function(ev){ev.stopPropagation();SS.splice(+b.dataset.rm,1);sv("nutriscan:sess",SS);calc();train();front()}})}
+function rg(pct,col,txt,lab,sz){var r=sz/2-6,c=2*Math.PI*r,p=Math.max(0,Math.min(1,pct||0)),sw=sz>90?10:7,h=sz/2;
+ return'<div style="text-align:center"><svg width="'+sz+'" height="'+sz+'" viewBox="0 0 '+sz+' '+sz+'"><circle cx="'+h+'" cy="'+h+'" r="'+r+'" style="fill:none;stroke:var(--line)" stroke-width="'+sw+'"/><circle cx="'+h+'" cy="'+h+'" r="'+r+'" style="fill:none;stroke:'+col+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-dasharray="'+(c*p).toFixed(1)+' '+c.toFixed(1)+'" transform="rotate(-90 '+h+' '+h+')"/><text x="50%" y="52%" text-anchor="middle" dominant-baseline="middle" font-size="'+(sz>90?24:13)+'" font-weight="700" style="fill:var(--ink)">'+txt+'</text></svg><div class="sub" style="margin:0;font-size:.78rem">'+lab+'</div></div>'}
+function ring(){
+ var e=0,p=0;log.forEach(function(x){e+=+x.kcal||0;p+=+x.p||0});
+ var off=P.t==="n",b=off?0:Math.round(todayBurn()*EB()),base=Math.round(GOAL-(off?0:TK)),net=e-b,left=Math.round(base-net),wl=Math.round((+P.w||70)*41),st=+SP[SEL]||0;
+ $("ringc").innerHTML='<div class="card"><div style="display:flex;align-items:center;justify-content:space-around;gap:6px">'+rg(net/base,left<0?"var(--bad)":"var(--accent)",Math.abs(left).toLocaleString(),left<0?"kcal over":"kcal left",120)+rg(PROT?p/PROT:0,"var(--p)",Math.round(p)+"g","Protein",76)+rg(wl?water/wl:0,"var(--f)",(water/1000).toFixed(1)+"L","Water",76)+rg(st/10000,"var(--c)",st>=1000?(st/1000).toFixed(1)+"k":String(st),"Steps",76)+'</div><p class="sub" style="margin:10px 0 0;text-align:center;font-size:.85rem">'+Math.round(net)+' / '+base.toLocaleString()+' kcal'+(b?' \u00b7 '+b+' burned':'')+'</p></div>'}
 function front(){var w=+P.w||70,b=0,rows="",st=+SP[SEL]||0;
  SS.forEach(function(s,i){if(s.d!==SEL)return;var k=wk1(s,w);b+=k;rows+='<div class="log" data-fw="'+i+'" style="cursor:pointer"><span>'+esc(s.t)+' <small style="color:var(--mute)">\u00b7 '+esc(wdesc(s))+'</small></span><span>'+Math.round(k)+' kcal <button data-ed="'+i+'" aria-label="Edit">\u270f\ufe0f</button><button data-rm="'+i+'" aria-label="Remove">\u2715</button></span></div>'});
  $("front").innerHTML='<div class="card"><div class="legend"><h2 style="margin:0">\ud83d\udd25 Workouts</h2><b>'+Math.round(b)+' kcal burned</b></div>'+(rows||'<p class="sub" style="margin:8px 0 0;font-size:.9rem">No workouts logged yet.</p>')+(st?'<p class="sub" style="margin:8px 0 0;font-size:.85rem">'+st.toLocaleString()+' steps \u00b7 about '+Math.round(st*w*.0005)+' kcal</p>':'')+'<button class="btn alt" id="fw" style="margin-top:10px">\uff0b Log workout</button></div>';
